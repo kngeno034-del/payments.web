@@ -38,14 +38,13 @@ PAYSTACK_PUBLIC_KEY = os.getenv("PAYSTACK_PUBLIC_KEY", "")
 VERCEL_URL = os.getenv("VERCEL_URL", "")
 DEFAULT_CALLBACK_URL = f"https://{VERCEL_URL}/" if VERCEL_URL else "http://127.0.0.1:5500/frontend2/index.html"
 FRONTEND_CALLBACK_URL = os.getenv("FRONTEND_CALLBACK_URL", DEFAULT_CALLBACK_URL)
-DATABASE_URL = os.getenv("DATABASE_URL", "")
-if os.getenv("VERCEL") and not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL must be configured in Vercel for persistent wallet storage.")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
 elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
-DATABASE_URL = DATABASE_URL or "sqlite:///./bookshop.db"
+if not DATABASE_URL and not os.getenv("VERCEL"):
+    DATABASE_URL = "sqlite:///./bookshop.db"
 PAYSTACK_BASE = "https://api.paystack.co"
 
 MIN_DEPOSIT_KES = 50
@@ -66,8 +65,8 @@ SEED_MEMBERS = ["Alex", "Brian", "Chloe", "David", "Eva", "Faith"]
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
-)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+) if DATABASE_URL else None
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False) if engine else None
 Base = declarative_base()
 
 
@@ -97,6 +96,8 @@ class Transaction(Base):
 
 
 def get_db():
+    if SessionLocal is None:
+        raise HTTPException(503, "Database is not configured. Set DATABASE_URL to a persistent PostgreSQL database.")
     db = SessionLocal()
     try:
         yield db
@@ -105,6 +106,8 @@ def get_db():
 
 
 def init_db():
+    if engine is None or SessionLocal is None:
+        raise RuntimeError("Cannot initialize the database without DATABASE_URL.")
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         if db.query(User).count() == 0:
@@ -116,7 +119,10 @@ def init_db():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    if engine is None:
+        log.error("DATABASE_URL is not set. Wallet and payment API routes will be unavailable.")
+    else:
+        init_db()
     if not PAYSTACK_SECRET_KEY:
         log.warning("PAYSTACK_SECRET_KEY is not set – payments and withdrawals will fail until you add it to .env")
     yield
@@ -406,6 +412,8 @@ async def paystack_webhook(request: Request):
     expected = hmac.new(PAYSTACK_SECRET_KEY.encode(), raw, hashlib.sha512).hexdigest()
     if not PAYSTACK_SECRET_KEY or not hmac.compare_digest(expected, signature):
         raise HTTPException(401, "Invalid signature.")
+    if SessionLocal is None:
+        raise HTTPException(503, "Database is not configured. Set DATABASE_URL to a persistent PostgreSQL database.")
     try:
         event = await request.json()
     except ValueError:
