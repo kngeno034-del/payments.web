@@ -12,6 +12,7 @@ import re
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal, Optional
 from urllib.parse import urlparse
 
@@ -20,6 +21,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
@@ -33,8 +35,17 @@ log = logging.getLogger("bookshop")
 # --------------------------------------------------------------------------- #
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_PUBLIC_KEY = os.getenv("PAYSTACK_PUBLIC_KEY", "")
-FRONTEND_CALLBACK_URL = os.getenv("FRONTEND_CALLBACK_URL", "http://127.0.0.1:5500/frontend2/index.html")
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./bookshop.db")
+VERCEL_URL = os.getenv("VERCEL_URL", "")
+DEFAULT_CALLBACK_URL = f"https://{VERCEL_URL}/" if VERCEL_URL else "http://127.0.0.1:5500/frontend2/index.html"
+FRONTEND_CALLBACK_URL = os.getenv("FRONTEND_CALLBACK_URL", DEFAULT_CALLBACK_URL)
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+if os.getenv("VERCEL") and not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL must be configured in Vercel for persistent wallet storage.")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
+DATABASE_URL = DATABASE_URL or "sqlite:///./bookshop.db"
 PAYSTACK_BASE = "https://api.paystack.co"
 
 MIN_DEPOSIT_KES = 50
@@ -500,7 +511,12 @@ def withdraw(body: WithdrawIn, db: Session = Depends(get_db)):
 
 @app.get("/")
 def root():
-    return {"app": "Bookshop Kenya API", "docs": "/docs"}
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend2" / "index.html")
+
+
+@app.get("/frontend2/index.html", include_in_schema=False)
+def frontend():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend2" / "index.html")
 
 # =========================================================================== #
 #  HOW TO RUN (from the project root, next to frontend2/ and backend2/)
