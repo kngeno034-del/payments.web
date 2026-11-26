@@ -517,14 +517,22 @@ def withdraw(body: WithdrawIn, db: Session = Depends(get_db)):
             "amount_kes": amount, "fee_kes": fee, "total_deducted_kes": total}
 
 
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_HTML = (
+    BASE_DIR / "frontend2" / "index.html"
+    if (BASE_DIR / "frontend2" / "index.html").exists()
+    else BASE_DIR.parent / "frontend2" / "index.html"
+)
+
+
 @app.get("/")
 def root():
-    return FileResponse(Path(__file__).resolve().parents[1] / "frontend2" / "index.html")
+    return FileResponse(FRONTEND_HTML)
 
 
 @app.get("/frontend2/index.html", include_in_schema=False)
 def frontend():
-    return FileResponse(Path(__file__).resolve().parents[1] / "frontend2" / "index.html")
+    return FileResponse(FRONTEND_HTML)
 
 # =========================================================================== #
 #  HOW TO RUN (from the project root, next to frontend2/ and backend2/)
