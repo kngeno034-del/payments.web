@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookshop Kenya – Books & Study Guides</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { display: ['"Bricolage Grotesque"', 'sans-serif'], sans: ['"DM Sans"', 'system-ui', 'sans-serif'] },
+  colors: { forest: { 50:'#eef5f0', 100:'#d9e9de', 600:'#1f6b4a', 700:'#17543a', 800:'#12402d', 900:'#0c2b1f' }, saffron: { 400:'#f5b82e', 500:'#e8a508' }, paper:'#f7f8f4' }
+}}}
+</script>
+<style>
+  body { background:#f7f8f4; color:#16231c; }
+  .spine { border-left: 10px solid var(--c); }
+  .spinner { width:18px; height:18px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .7s linear infinite; display:inline-block; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  @keyframes toastIn { from { opacity:0; transform:translateX(16px) } to { opacity:1; transform:none } }
+  .toast { animation: toastIn .25s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .spinner, .toast { animation-duration:1.5s } }
+  :focus-visible { outline:3px solid #e8a508; outline-offset:2px; }
+  .field { width:100%; border:1px solid #c9d3cc; border-radius:.5rem; padding:.6rem .75rem; background:#fff; }
+  .field:focus { border-color:#1f6b4a; outline:none; box-shadow:0 0 0 3px #d9e9de; }
+  label.lbl { display:block; font-size:.85rem; font-weight:700; margin-bottom:.25rem; }
+</style>
+</head>
+<body class="font-sans antialiased">
+
+<!-- Toasts & global loader -->
+<div id="toasts" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm" role="status" aria-live="polite"></div>
+<div id="loader" class="hidden fixed inset-0 z-[90] bg-forest-900/40 items-center justify-center">
+  <div class="bg-white rounded-xl px-5 py-4 flex items-center gap-3 text-forest-800 font-medium shadow-xl"><span class="spinner"></span><span id="loaderText">Working…</span></div>
+</div>
+
+<!-- Header -->
+<header class="bg-forest-800 text-white sticky top-0 z-40">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+    <a href="#top" class="flex items-center gap-2 font-display font-extrabold text-2xl">
+      <svg class="w-8 h-8 text-saffron-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M8 7h8M8 11h5"/><path d="M6.5 17H20v4H6.5a2.5 2.5 0 0 1 0-4Z"/></svg>
+      Bookshop
+    </a>
+    <nav class="flex gap-5 text-sm font-medium order-3 md:order-none w-full md:w-auto">
+      <a class="hover:text-saffron-400" href="#catalog">Catalog</a>
+      <a class="hover:text-saffron-400" href="#wallet">Member Wallet</a>
+      <a class="hover:text-saffron-400" href="#guide">Payment Guide</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2 text-sm">
+      <label for="memberSelect" class="hidden sm:block text-forest-100">Shopping as</label>
+      <select id="memberSelect" class="text-forest-900 rounded-md px-3 py-1.5 font-medium min-w-[9rem]"><option>Loading…</option></select>
+    </div>
+  </div>
+</header>
+
+<!-- Payment confirmation banner -->
+<div id="payBanner" class="hidden bg-saffron-400 text-forest-900">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-start gap-3">
+    <div class="flex-1"><strong>Payment received by Paystack.</strong> <span id="payBannerText"></span></div>
+    <button id="payBannerClose" class="font-bold px-2" aria-label="Dismiss">✕</button>
+  </div>
+</div>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="bg-forest-900 text-white">
+    <div class="max-w-6xl mx-auto px-4 py-12 md:py-16 grid md:grid-cols-5 gap-8 items-center">
+      <div class="md:col-span-3">
+        <h1 class="font-display font-extrabold text-4xl md:text-5xl leading-tight">Books and study guides, paid for the way you already pay.</h1>
+        <p class="mt-4 text-forest-100 max-w-xl text-lg">Buy with M-Pesa, Airtel Money or card. Top up your wallet, send money to other members free, and withdraw to your phone.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="#catalog" class="bg-saffron-400 text-forest-900 font-bold px-5 py-2.5 rounded-lg hover:bg-saffron-500">Browse the catalog</a>
+          <a href="#wallet" class="border border-forest-100/40 px-5 py-2.5 rounded-lg hover:bg-white/10">Open my wallet</a>
+        </div>
+      </div>
+      <div class="md:col-span-2 hidden md:flex justify-end" aria-hidden="true">
+        <div class="flex items-end gap-2 h-44">
+          <div class="w-10 h-40 rounded-sm bg-saffron-400"></div><div class="w-12 h-44 rounded-sm bg-forest-600"></div>
+          <div class="w-9 h-36 rounded-sm bg-white"></div><div class="w-11 h-44 rounded-sm bg-[#b4442f]"></div><div class="w-10 h-32 rounded-sm bg-forest-100"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Catalog -->
+  <section id="catalog" class="max-w-6xl mx-auto px-4 py-12 scroll-mt-16">
+    <h2 class="font-display font-bold text-3xl">Catalog</h2>
+    <p class="text-slate-600 mt-1">Prices in Kenyan shillings. Digital copies are delivered after payment is confirmed.</p>
+    <div id="catalogGrid" class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"></div>
+  </section>
+
+  <!-- Wallet -->
+  <section id="wallet" class="bg-white border-y border-slate-200 scroll-mt-16">
+    <div class="max-w-6xl mx-auto px-4 py-12">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="font-display font-bold text-3xl">Member wallet</h2>
+          <p class="text-slate-600 mt-1">Signed in as <strong id="walletName">…</strong></p>
+        </div>
+        <div class="bg-forest-800 text-white rounded-xl px-6 py-4 min-w-[15rem]">
+          <div class="text-sm text-forest-100">Available balance</div>
+          <div class="font-display font-extrabold text-4xl" id="balance">KES —</div>
+        </div>
+      </div>
+
+      <div class="mt-8 grid lg:grid-cols-2 gap-6">
+        <!-- Transfer -->
+        <form id="transferForm" class="border border-slate-200 rounded-xl p-5 bg-paper" novalidate>
+          <h3 class="font-display font-bold text-xl">Send to member</h3>
+          <p class="text-sm text-slate-600 mb-4">Instant and free between Bookshop members.</p>
+          <div class="space-y-3">
+            <div><label class="lbl" for="tRecipient">Recipient</label><select id="tRecipient" class="field"></select></div>
+            <div><label class="lbl" for="tAmount">Amount (KES)</label><input id="tAmount" type="number" min="1" step="1" class="field" placeholder="e.g. 500"></div>
+            <div><label class="lbl" for="tNote">Note</label><input id="tNote" type="text" maxlength="80" class="field" placeholder="Shared study guide"></div>
+          </div>
+          <button class="mt-4 w-full bg-forest-700 hover:bg-forest-800 text-white font-bold py-2.5 rounded-lg flex items-center justify-center gap-2" id="tBtn">Send money</button>
+        </form>
+
+        <!-- Withdraw -->
+        <form id="withdrawForm" class="border border-slate-200 rounded-xl p-5 bg-paper" novalidate>
+          <h3 class="font-display font-bold text-xl">Withdraw to M-Pesa or Airtel Money</h3>
+          <p class="text-sm text-slate-600 mb-4">Paystack charges a flat payout fee on top of your amount.</p>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="lbl" for="wProvider">Send to</label><select id="wProvider" class="field"><option value="MPESA">M-Pesa</option><option value="AIRTEL">Airtel Money</option></select></div>
+              <div><label class="lbl" for="wAmount">Amount (KES)</label><input id="wAmount" type="number" min="51" step="1" class="field" placeholder="Min 51"></div>
+            </div>
+            <div><label class="lbl" for="wPhone">Phone number</label><input id="wPhone" type="tel" inputmode="tel" class="field" placeholder="07XXXXXXXX or 2547XXXXXXXX"></div>
+          </div>
+          <dl class="mt-4 text-sm bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+            <div class="flex justify-between"><dt>Payout fee</dt><dd id="wFee" class="font-medium">KES 0</dd></div>
+            <div class="flex justify-between border-t pt-1"><dt class="font-bold">Total deducted from wallet</dt><dd id="wTotal" class="font-bold">KES 0</dd></div>
+          </dl>
+          <p class="text-xs text-slate-500 mt-2">Fee: KES 20 for amounts up to 1,500; KES 40 above that.</p>
+          <button class="mt-3 w-full bg-saffron-400 hover:bg-saffron-500 text-forest-900 font-bold py-2.5 rounded-lg flex items-center justify-center gap-2" id="wBtn">Withdraw</button>
+        </form>
+      </div>
+
+      <!-- History -->
+      <div class="mt-10">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-display font-bold text-xl">Transaction history</h3>
+          <div id="filters" class="flex gap-1 text-sm" role="group" aria-label="Filter transactions"></div>
+        </div>
+        <div class="mt-3 overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm min-w-[640px]">
+            <thead class="bg-forest-50 text-left"><tr><th class="p-3">Date</th><th class="p-3">Type</th><th class="p-3">Details</th><th class="p-3 text-right">Amount</th><th class="p-3">Status</th></tr></thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Payment guide -->
+  <section id="guide" class="max-w-6xl mx-auto px-4 py-12 scroll-mt-16">
+    <h2 class="font-display font-bold text-3xl">Payment guide</h2>
+    <div class="mt-6 grid md:grid-cols-3 gap-5">
+      <div class="border-l-4 border-forest-600 bg-white p-5 rounded-r-xl"><h3 class="font-bold">M-Pesa or Airtel prompt</h3><p class="text-sm mt-2 text-slate-700">Choose Mobile Money, enter your number on Paystack, and approve the prompt on your phone.</p></div>
+      <div class="border-l-4 border-saffron-500 bg-white p-5 rounded-r-xl"><h3 class="font-bold">No SIM in your phone? (Kenya)</h3><p class="text-sm mt-2 text-slate-700">Choose Mobile Money, then use the Paybill and Account Number on the next screen inside your M-Pesa or MyAirtel app over Wi-Fi.</p></div>
+      <div class="border-l-4 border-[#b4442f] bg-white p-5 rounded-r-xl"><h3 class="font-bold">Outside Kenya</h3><p class="text-sm mt-2 text-slate-700">Choose Card. Pay with a bank card, Apple Pay, Google Pay, or a free virtual Visa/Mastercard from your MTN MoMo or Orange Money app.</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- Footer -->
+<footer class="bg-forest-900 text-forest-100">
+  <div class="max-w-6xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-8">
+    <div>
+      <div class="font-display font-extrabold text-xl text-white">Bookshop Kenya</div>
+      <p class="mt-2 text-sm">Made in Nairobi for readers, founders and builders across Africa and beyond. Questions? hello@bookshop.co.ke</p>
+    </div>
+    <div class="text-sm">
+      <div class="font-bold text-white mb-2">Legal</div>
+      <ul class="space-y-1">
+        <li><button data-legal="terms" class="hover:text-saffron-400 underline-offset-2 hover:underline">Terms of Service</button></li>
+        <li><button data-legal="privacy" class="hover:text-saffron-400 underline-offset-2 hover:underline">Privacy Policy</button></li>
+        <li><button data-legal="refund" class="hover:text-saffron-400 underline-offset-2 hover:underline">Refund Policy</button></li>
+      </ul>
+    </div>
+    <div class="text-sm"><div class="font-bold text-white mb-2">Payments</div><p>Secured by Paystack. We never see or store your card or M-Pesa PIN.</p></div>
+  </div>
+  <div class="border-t border-white/10 text-center text-xs py-4">© <span id="year"></span> Bookshop Kenya. All rights reserved.</div>
+</footer>
+
+<!-- Modal shell -->
+<div id="modal" class="hidden fixed inset-0 z-[80] bg-forest-900/60 items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+    <div class="flex items-center justify-between p-5 border-b sticky top-0 bg-white">
+      <h3 id="modalTitle" class="font-display font-bold text-xl"></h3>
+      <button id="modalClose" class="text-2xl leading-none px-2" aria-label="Close">×</button>
+    </div>
+    <div id="modalBody" class="p-5"></div>
+  </div>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname) ? "http://127.0.0.1:8001" : "";
+const KES_PER_USD = 129;
+const MIN_CUSTOM = 50, MIN_WITHDRAW = 51;
+const FEE_RATE = { MOBILE_MONEY: 0.015, CARD: 0.038 };
+
+const BOOKS = [
+  { id:"startup", title:"Kenyan Business Startup Guide", blurb:"Register, fund and grow a company in Kenya, from KRA PIN to your first hire.", price:1000, color:"#1f6b4a" },
+  { id:"web", title:"Modern Web Development Handbook", blurb:"HTML, CSS, JavaScript and APIs with projects you can ship.", price:2000, color:"#e8a508" },
+  { id:"finance", title:"Personal Finance & Budgeting", blurb:"Budget on a variable income, save in SACCOs and money market funds.", price:500, color:"#b4442f" },
+  { id:"custom", title:"Custom Book Order / Gift Voucher", blurb:"Choose your own amount for a special order or a gift.", price:null, color:"#12402d" },
+];
+
+/* ============ STATE & HELPERS ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const state = { users: [], userId: sessionStorage.getItem("bookshop_user_id"), txs: [], filter: "ALL" };
+const kes = n => "KES " + Number(n || 0).toLocaleString("en-KE", { maximumFractionDigits: 2 });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const bal = u => u ? (u.balance_kes ?? u.balance ?? 0) : 0;
+const me = () => state.users.find(u => String(u.id) === String(state.userId));
+const spinnerHTML = '<span class="spinner"></span>';
+
+function toast(msg, type = "success") {
+  const el = document.createElement("div");
+  const color = type === "error" ? "bg-[#fdeceb] border-[#b4442f] text-[#7a2314]" : type === "info" ? "bg-white border-slate-300" : "bg-forest-50 border-forest-600 text-forest-900";
+  el.className = `toast border-l-4 rounded-md shadow-lg px-4 py-3 text-sm ${color}`;
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), type === "error" ? 7000 : 4500);
+}
+function showLoader(text) { $("#loaderText").textContent = text || "Working…"; $("#loader").classList.replace("hidden", "flex"); }
+function hideLoader() { $("#loader").classList.replace("flex", "hidden"); }
+
+async function api(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(API_BASE + path, { headers: { "Content-Type": "application/json" }, ...options });
+  } catch (e) {
+    throw new Error("Cannot reach the server. Check that the backend is running at " + API_BASE);
+  }
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    let d = data && (data.detail ?? data.message ?? data.error);
+    if (Array.isArray(d)) d = d.map(x => (x.loc ? x.loc.slice(1).join(".") + ": " : "") + x.msg).join("; ");
+    throw new Error(d || `Request failed (${res.status})`);
+  }
+  return data;
+}
+async function withButton(btn, label, fn) {
+  const orig = btn.innerHTML; btn.disabled = true; btn.classList.add("opacity-70");
+  btn.innerHTML = `${spinnerHTML}<span>${label}</span>`;
+  try { return await fn(); } finally { btn.disabled = false; btn.classList.remove("opacity-70"); btn.innerHTML = orig; }
+}
+
+/* ============ MODAL ============ */
+function openModal(title, html) {
+  $("#modalTitle").textContent = title; $("#modalBody").innerHTML = html;
+  $("#modal").classList.replace("hidden", "flex"); document.body.style.overflow = "hidden";
+}
+function closeModal() { $("#modal").classList.replace("flex", "hidden"); document.body.style.overflow = ""; }
+$("#modalClose").onclick = closeModal;
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ============ USERS & SWITCHER ============ */
+async function loadUsers() {
+  const data = await api("/api/users");
+  state.users = Array.isArray(data) ? data : (data.users || []);
+  if (!me() && state.users.length) { state.userId = String(state.users[0].id); sessionStorage.setItem("bookshop_user_id", state.userId); }
+  renderUsers();
+}
+function renderUsers() {
+  $("#memberSelect").innerHTML = state.users.map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(state.userId) ? "selected" : ""}>${esc(u.name)}</option>`).join("");
+  const u = me();
+  $("#walletName").textContent = u ? u.name : "…";
+  $("#balance").textContent = u ? kes(bal(u)) : "KES —";
+  $("#tRecipient").innerHTML = state.users.filter(x => String(x.id) !== String(state.userId)).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+}
+$("#memberSelect").addEventListener("change", async e => {
+  state.userId = e.target.value; sessionStorage.setItem("bookshop_user_id", state.userId);
+  renderUsers(); toast(`Switched to ${me()?.name}`, "info"); await loadTransactions();
+});
+
+/* ============ TRANSACTIONS ============ */
+const FILTERS = [["ALL","All"],["DEPOSIT","Deposits"],["TRANSFER","Transfers"],["WITHDRAWAL","Withdrawals"]];
+function renderFilters() {
+  $("#filters").innerHTML = FILTERS.map(([k, l]) => `<button data-f="${k}" class="px-3 py-1.5 rounded-full border ${state.filter === k ? "bg-forest-700 text-white border-forest-700" : "bg-white border-slate-300 hover:bg-forest-50"}">${l}</button>`).join("");
+}
+$("#filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { state.filter = b.dataset.f; renderFilters(); renderTx(); } });
+
+function normType(t) {
+  const s = String(t.type || t.transaction_type || "").toUpperCase();
+  if (s.includes("DEPOSIT")) return "DEPOSIT";
+  if (s.includes("WITHDRAW")) return "WITHDRAWAL";
+  if (s.includes("TRANSFER")) return "TRANSFER";
+  return s || "OTHER";
+}
+function badge(status) {
+  const s = String(status || "").toUpperCase();
+  const cls = /SUCCESS|COMPLETED|PAID/.test(s) ? "bg-forest-100 text-forest-800" : /PEND|PROCESS/.test(s) ? "bg-[#fdf1cf] text-[#7a5600]" : /FAIL|REVERS|ABANDON/.test(s) ? "bg-[#fdeceb] text-[#7a2314]" : "bg-slate-100 text-slate-700";
+  return `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${cls}">${esc(s || "—")}</span>`;
+}
+function renderTx() {
+  const rows = state.txs.filter(t => state.filter === "ALL" || normType(t) === state.filter);
+  if (!rows.length) { $("#txBody").innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">No transactions yet. Buy a book or add funds to get started.</td></tr>`; return; }
+  $("#txBody").innerHTML = rows.map(t => {
+    const type = normType(t), uid = String(state.userId);
+    const outgoing = type === "WITHDRAWAL" || (type === "TRANSFER" && String(t.sender_id) === uid);
+    const sign = type === "DEPOSIT" || (type === "TRANSFER" && !outgoing) ? "+" : "−";
+    const nameOf = id => state.users.find(u => String(u.id) === String(id))?.name || id;
+    let detail = t.note || t.description || t.item_name || t.reference || "";
+    if (type === "TRANSFER") detail = (outgoing ? "To " + nameOf(t.recipient_id) : "From " + nameOf(t.sender_id)) + (t.note ? " – " + t.note : "");
+    const d = t.created_at || t.date || t.timestamp;
+    return `<tr class="border-t border-slate-100">
+      <td class="p-3 whitespace-nowrap text-slate-600">${d ? new Date(d).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
+      <td class="p-3 font-medium">${type === "TRANSFER" ? "Member transfer" : type === "DEPOSIT" ? "Deposit" : type === "WITHDRAWAL" ? "Withdrawal" : esc(type)}</td>
+      <td class="p-3 text-slate-700">${esc(detail)}</td>
+      <td class="p-3 text-right font-bold whitespace-nowrap ${sign === "+" ? "text-forest-700" : "text-[#b4442f]"}">${sign} ${kes(t.amount_kes ?? t.amount)}</td>
+      <td class="p-3">${badge(t.status)}</td></tr>`;
+  }).join("");
+}
+async function loadTransactions() {
+  if (!state.userId) return;
+  $("#txBody").innerHTML = `<tr><td colspan="5" class="p-6 text-center text-forest-700"><span class="spinner"></span> Loading history…</td></tr>`;
+  try {
+    const data = await api(`/api/transactions/${encodeURIComponent(state.userId)}`);
+    state.txs = Array.isArray(data) ? data : (data.transactions || []);
+    renderTx();
+  } catch (e) { $("#txBody").innerHTML = `<tr><td colspan="5" class="p-6 text-center text-[#b4442f]">${esc(e.message)}</td></tr>`; toast(e.message, "error"); }
+}
+async function refreshAll() { await loadUsers(); await loadTransactions(); }
+
+/* ============ CATALOG ============ */
+function renderCatalog() {
+  $("#catalogGrid").innerHTML = BOOKS.map(b => `
+    <article class="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col spine" style="--c:${b.color}">
+      <div class="p-5 flex-1 flex flex-col">
+        <h3 class="font-display font-bold text-lg leading-snug">${b.title}</h3>
+        <p class="text-sm text-slate-600 mt-2 flex-1">${b.blurb}</p>
+        ${b.price ? `<div class="mt-4 font-display font-extrabold text-2xl">${kes(b.price)}</div>
+          <div class="text-xs text-slate-500">≈ $${(b.price / KES_PER_USD).toFixed(2)} USD</div>` :
+        `<label class="lbl mt-4" for="customAmt">Amount (KES, min ${MIN_CUSTOM})</label>
+         <input id="customAmt" type="number" min="${MIN_CUSTOM}" step="1" class="field" placeholder="e.g. 750">
+         <div id="customUsd" class="text-xs text-slate-500 mt-1">≈ $0.00 USD (~1 USD = ${KES_PER_USD} KES)</div>`}
+        <button data-buy="${b.id}" class="mt-4 bg-forest-700 hover:bg-forest-800 text-white font-bold py-2.5 rounded-lg">Buy / Add Funds</button>
+      </div>
+    </article>`).join("");
+  $("#customAmt").addEventListener("input", e => { $("#customUsd").textContent = `≈ $${((+e.target.value || 0) / KES_PER_USD).toFixed(2)} USD (~1 USD = ${KES_PER_USD} KES)`; });
+}
+$("#catalogGrid").addEventListener("click", e => {
+  const btn = e.target.closest("[data-buy]"); if (!btn) return;
+  const b = BOOKS.find(x => x.id === btn.dataset.buy); let amount = b.price;
+  if (!amount) {
+    amount = parseFloat($("#customAmt").value);
+    if (!amount || amount < MIN_CUSTOM) { toast(`Enter an amount of at least KES ${MIN_CUSTOM}.`, "error"); $("#customAmt").focus(); return; }
+  }
+  openCheckout(b.title, amount);
+});
+
+/* ============ CHECKOUT ============ */
+function openCheckout(item, amount) {
+  if (!me()) return toast("Pick a member first.", "error");
+  openModal("Checkout", `
+    <div class="bg-forest-50 rounded-lg p-4 mb-4">
+      <div class="text-sm text-slate-600">${esc(item)}</div>
+      <div class="font-display font-extrabold text-3xl">${kes(amount)}</div>
+      <div class="text-xs text-slate-500">Paying as ${esc(me().name)} · ≈ $${(amount / KES_PER_USD).toFixed(2)} USD</div>
+    </div>
+    <fieldset class="mb-4"><legend class="lbl">Payment channel</legend>
+      <div class="grid grid-cols-3 gap-2 text-sm">
+        ${[["ALL","All options"],["MOBILE_MONEY","Mobile Money"],["CARD","Card"]].map(([v, l], i) => `
+        <label class="border rounded-lg p-2 text-center cursor-pointer has-[:checked]:border-forest-600 has-[:checked]:bg-forest-50 has-[:checked]:font-bold">
+          <input type="radio" name="chan" value="${v}" class="sr-only" ${i === 0 ? "checked" : ""}>${l}</label>`).join("")}
+      </div>
+    </fieldset>
+    <div class="border border-slate-200 rounded-lg p-3 text-sm mb-4">
+      <div class="flex justify-between"><span>Estimated processing fee</span><strong id="cFee"></strong></div>
+      <div class="flex justify-between mt-1"><span id="cTotalLbl">Total you pay</span><strong id="cTotal"></strong></div>
+      <label class="flex items-start gap-2 mt-3 cursor-pointer"><input id="cPass" type="checkbox" class="mt-1"><span>Pass the fee on to the payer (otherwise it is absorbed from the amount).</span></label>
+    </div>
+    <div class="border-l-4 border-saffron-500 bg-[#fff8e5] rounded-r-lg p-4 text-sm mb-5">
+      <div class="font-bold mb-2">Paying Without a SIM Prompt? (Virtual Card & App Guide)</div>
+      <p class="mb-2"><strong>In Kenya (M-Pesa / Airtel App without SIM):</strong> Select Mobile Money and use the manual Paybill + Account Number shown on the next screen inside your M-Pesa or MyAirtel App over Wi-Fi.</p>
+      <p><strong>Outside Kenya (MTN MoMo, Airtel Africa, Orange Money, or Abroad):</strong> Select <strong>Card</strong> and pay using a bank card, Apple/Google Pay, or a free <strong>Virtual Visa/Mastercard</strong> generated inside your MTN MoMo or Orange Money app. No physical SIM card or phone prompt required.</p>
+    </div>
+    <button id="cGo" class="w-full bg-forest-700 hover:bg-forest-800 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2">Proceed to Paystack</button>`);
+
+  const chan = () => $('input[name="chan"]:checked').value;
+  const calc = () => {
+    const c = chan(), pass = $("#cPass").checked;
+    const lo = FEE_RATE[c] ?? FEE_RATE.MOBILE_MONEY, hi = FEE_RATE[c] ?? FEE_RATE.CARD;
+    $("#cFee").textContent = c === "ALL" ? `${kes(amount * lo)} – ${kes(amount * hi)} (~1.5% M-Pesa, ~3.8% card)` : `~${kes(amount * lo)} (~${(lo * 100).toFixed(1)}%)`;
+    $("#cTotalLbl").textContent = pass ? "Total you pay (amount + fee)" : "Total you pay";
+    $("#cTotal").textContent = pass ? (c === "ALL" ? `${kes(amount * (1 + lo))} – ${kes(amount * (1 + hi))}` : kes(amount * (1 + lo))) : kes(amount);
+  };
+  document.querySelectorAll('input[name="chan"], #cPass').forEach(i => i.addEventListener("change", calc)); calc();
+
+  $("#cGo").onclick = () => withButton($("#cGo"), "Connecting to Paystack…", async () => {
+    try {
+      const data = await api("/api/deposit/initialize", { method: "POST", body: JSON.stringify({
+        user_id: isNaN(state.userId) ? state.userId : Number(state.userId),
+        amount_kes: amount, item_name: item, payment_channel: chan(),
+        pass_fee_to_payer: $("#cPass").checked   // extra optional flag; remove if your model rejects it
+      })});
+      if (!data.authorization_url) throw new Error("No payment link was returned by the server.");
+      toast("Redirecting to Paystack…", "info");
+      window.location.href = data.authorization_url;
+    } catch (e) { toast(e.message, "error"); throw e; }
+  }).catch(() => {});
+}
+
+/* ============ TRANSFER ============ */
+$("#transferForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const recipient = $("#tRecipient").value, amount = parseFloat($("#tAmount").value), note = $("#tNote").value.trim();
+  if (!recipient) return toast("Choose a recipient.", "error");
+  if (!amount || amount <= 0) return toast("Enter an amount greater than zero.", "error");
+  if (amount > bal(me())) return toast("That is more than your available balance.", "error");
+  const num = v => isNaN(v) ? v : Number(v);
+  await withButton($("#tBtn"), "Sending…", async () => {
+    try {
+      await api("/api/transfer", { method: "POST", body: JSON.stringify({ sender_id: num(state.userId), recipient_id: num(recipient), amount_kes: amount, note }) });
+      toast(`Sent ${kes(amount)} to ${state.users.find(u => String(u.id) === recipient)?.name}.`);
+      e.target.reset(); await refreshAll();
+    } catch (err) { toast(err.message, "error"); }
+  });
+});
+
+/* ============ WITHDRAW ============ */
+const payoutFee = a => (a > 1500 ? 40 : 20);
+function updateWithdrawPreview() {
+  const a = parseFloat($("#wAmount").value) || 0;
+  $("#wFee").textContent = a ? kes(payoutFee(a)) : "KES 0";
+  $("#wTotal").textContent = a ? kes(a + payoutFee(a)) : "KES 0";
+}
+$("#wAmount").addEventListener("input", updateWithdrawPreview);
+$("#withdrawForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const amount = parseFloat($("#wAmount").value), phone = $("#wPhone").value.replace(/[\s+-]/g, ""), provider = $("#wProvider").value;
+  if (!amount || amount < MIN_WITHDRAW) return toast(`Minimum withdrawal is KES ${MIN_WITHDRAW}.`, "error");
+  if (!/^(0[17]\d{8}|254[17]\d{8})$/.test(phone)) return toast("Enter a Kenyan number like 07XXXXXXXX or 2547XXXXXXXX.", "error");
+  const total = amount + payoutFee(amount);
+  if (total > bal(me())) return toast(`You need ${kes(total)} (amount + fee) but have ${kes(bal(me()))}.`, "error");
+  await withButton($("#wBtn"), "Processing…", async () => {
+    try {
+      await api("/api/withdraw", { method: "POST", body: JSON.stringify({ user_id: isNaN(state.userId) ? state.userId : Number(state.userId), provider, phone_number: phone, amount_kes: amount }) });
+      toast(`Withdrawal of ${kes(amount)} to ${provider === "MPESA" ? "M-Pesa" : "Airtel Money"} started.`);
+      e.target.reset(); updateWithdrawPreview(); await refreshAll();
+    } catch (err) { toast(err.message, "error"); }
+  });
+});
+
+/* ============ LEGAL ============ */
+const LEGAL = {
+  terms: ["Terms of Service", `<p>By using Bookshop Kenya you agree to these terms.</p>
+    <p><strong>Accounts.</strong> Each member is responsible for activity under their name and wallet.</p>
+    <p><strong>Purchases.</strong> Prices are in Kenyan shillings (KES). A purchase is complete once Paystack confirms your payment. Digital books are for your personal use and may not be resold or shared publicly.</p>
+    <p><strong>Wallet.</strong> Transfers between members are free and instant. Withdrawals to M-Pesa or Airtel Money include a flat payout fee shown before you confirm.</p>
+    <p><strong>Conduct.</strong> Do not use Bookshop for fraud, money laundering or anything unlawful. We may suspend accounts that do.</p>
+    <p><strong>Governing law.</strong> These terms follow the laws of Kenya.</p>`],
+  privacy: ["Privacy Policy", `<p>We collect only what we need to run your account.</p>
+    <p><strong>What we keep:</strong> your name, wallet balance, transaction history and the phone number you give us for withdrawals.</p>
+    <p><strong>Payments:</strong> card and mobile money details are handled by Paystack. We never see or store your card number or M-Pesa PIN.</p>
+    <p><strong>Sharing:</strong> we share data with Paystack to process payments, and with authorities when the law requires. We do not sell your data.</p>
+    <p><strong>Your rights:</strong> under the Kenya Data Protection Act, 2019 you may ask to see, correct or delete your data. Email hello@bookshop.co.ke.</p>`],
+  refund: ["Refund Policy", `<p><strong>Digital books:</strong> if a file is corrupted or not what was described, tell us within 7 days and we will replace it or refund you.</p>
+    <p><strong>Wrong or duplicate payment:</strong> email us your Paystack reference within 14 days and we will credit your wallet or return the money to your original payment method.</p>
+    <p><strong>Not eligible:</strong> downloaded books you simply changed your mind about, and withdrawal payout fees once a payout has been sent.</p>
+    <p><strong>Timing:</strong> approved wallet credits are instant. Refunds to M-Pesa or cards can take up to 7 working days.</p>`],
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-legal]"); if (!b) return;
+  const [t, body] = LEGAL[b.dataset.legal];
+  openModal(t, `<div class="space-y-3 text-sm text-slate-700 leading-relaxed">${body}</div>`);
+});
+
+/* ============ PAYSTACK RETURN ============ */
+function handlePaystackReturn() {
+  const p = new URLSearchParams(location.search);
+  const ref = p.get("reference") || p.get("trxref");
+  if (!ref) return;
+  $("#payBannerText").textContent = `Reference ${ref}. We are updating your wallet balance now.`;
+  $("#payBanner").classList.remove("hidden");
+  history.replaceState({}, "", location.pathname + "#wallet");
+  toast("Payment confirmed. Refreshing your balance…", "info");
+    // Ask the server to confirm the payment with Paystack, then refresh the balance.
+  api(`/api/deposit/verify/${encodeURIComponent(ref)}`)
+    .then(() => refreshAll())
+    .catch(e => { toast(e.message, "error"); refreshAll().catch(() => {}); });
+  }
+$("#payBannerClose").onclick = () => $("#payBanner").classList.add("hidden");
+
+/* ============ INIT ============ */
+(async function init() {
+  $("#year").textContent = new Date().getFullYear();
+  renderCatalog(); renderFilters();
+  handlePaystackReturn();
+  showLoader("Loading Bookshop…");
+  try { await loadUsers(); await loadTransactions(); }
+  catch (e) { toast(e.message, "error"); $("#memberSelect").innerHTML = "<option>Server offline</option>"; }
+  finally { hideLoader(); }
+})();
+</script>
+</body>
+</html>
