@@ -546,18 +546,20 @@ PAGE = next(
 
 from fastapi.responses import HTMLResponse
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from page_html import HTML as PAGE_HTML
-except ImportError:
+except Exception:
     PAGE_HTML = None
 
 
 @app.get("/", include_in_schema=False)
 def home():
-    if PAGE:
-        return FileResponse(PAGE)
     if PAGE_HTML:
         return HTMLResponse(PAGE_HTML)
+    if PAGE:
+        return FileResponse(PAGE)
     return {"app": "Bookshop Kenya API", "status": "ok"}
 
 # =========================================================================== #
