@@ -516,9 +516,38 @@ def withdraw(body: WithdrawIn, db: Session = Depends(get_db)):
     return {"status": "COMPLETED" if status == "success" else "PENDING", "reference": reference,
             "amount_kes": amount, "fee_kes": fee, "total_deducted_kes": total}
 
-
+@app.get("/api/deposit/verify/{reference}")
+def verify_deposit(reference: str):
+    try:
+        data = paystack("GET", f"/transaction/verify/{reference}")
+    except PaystackError as e:
+        raise HTTPException(502, f"Paystack error: {e}")
+    if data.get("status") == "success":
+        process_paystack_event({"event": "charge.success", "data": data})
+    return {"reference": reference, "status": data.get("status")}
 @app.get("/api/health")
 def health():
+    return {"app": "Bookshop Kenya API", "status": "ok"}
+
+
+from pathlib import Path
+from fastapi.responses import FileResponse
+
+_HERE = Path(__file__).resolve().parent
+PAGE = next(
+    (p for p in (_HERE / "public" / "index.html", _HERE.parent / "public" / "index.html") if p.exists()),
+    None,
+)
+
+@app.get("/", include_in_schema=False)
+def home():
+    if PAGE:
+        return FileResponse(PAGE)
+    return {"app": "Bookshop Kenya API", "status": "ok"}
+
+
+# ================================================== #
+#  HOW TO RUN ...
     return {"app": "Bookshop Kenya API", "status": "ok"}
 # =========================================================================== #
 #  HOW TO RUN (from the project root, next to frontend2/ and backend2/)

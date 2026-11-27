@@ -483,10 +483,11 @@ function handlePaystackReturn() {
   $("#payBanner").classList.remove("hidden");
   history.replaceState({}, "", location.pathname + "#wallet");
   toast("Payment confirmed. Refreshing your balance…", "info");
-  // The webhook can arrive a moment after the redirect, so refresh twice.
-  setTimeout(() => refreshAll().catch(() => {}), 4000);
-  setTimeout(() => refreshAll().catch(() => {}), 12000);
-}
+    // Ask the server to confirm the payment with Paystack, then refresh the balance.
+  api(`/api/deposit/verify/${encodeURIComponent(ref)}`)
+    .then(() => refreshAll())
+    .catch(e => { toast(e.message, "error"); refreshAll().catch(() => {}); });
+  }
 $("#payBannerClose").onclick = () => $("#payBanner").classList.add("hidden");
 
 /* ============ INIT ============ */
