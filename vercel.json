@@ -1,7 +1,7 @@
 {
   "functions": {
     "main.py": {
-      "includeFiles": "frontend2/**"
+      "includeFiles": "public/**"
     }
   }
 }

@@ -546,9 +546,6 @@ def home():
     return {"app": "Bookshop Kenya API", "status": "ok"}
 
 
-# ================================================== #
-#  HOW TO RUN ...
-    return {"app": "Bookshop Kenya API", "status": "ok"}
 # =========================================================================== #
 #  HOW TO RUN (from the project root, next to frontend2/ and backend2/)
 # =========================================================================== #
