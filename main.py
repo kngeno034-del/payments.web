@@ -554,14 +554,6 @@ except Exception:
     PAGE_HTML = None
 
 
-@app.get("/", include_in_schema=False)
-def home():
-    if PAGE_HTML:
-        return HTMLResponse(PAGE_HTML)
-    if PAGE:
-        return FileResponse(PAGE)
-    return {"app": "Bookshop Kenya API", "status": "ok"}
-
 # =========================================================================== #
 #  HOW TO RUN (from the project root, next to frontend2/ and backend2/)
 # =========================================================================== #
