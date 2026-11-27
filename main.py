@@ -535,7 +535,12 @@ from fastapi.responses import FileResponse
 
 _HERE = Path(__file__).resolve().parent
 PAGE = next(
-    (p for p in (_HERE / "public" / "index.html", _HERE.parent / "public" / "index.html") if p.exists()),
+    (p for p in (
+        _HERE / "static" / "index.html",
+        _HERE.parent / "static" / "index.html",
+        _HERE / "public" / "index.html",
+        _HERE.parent / "public" / "index.html",
+    ) if p.exists()),
     None,
 )
 
